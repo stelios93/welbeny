@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Welbeny — Industrial AI for Greek construction</title>
+  <meta name="description" content="Welbeny builds AI for the Greek construction industry. Cement demand intelligence, permit pipeline tracking, plant logistics — modeled, mapped, shipped." />
+  <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2314110E'/><rect x='6' y='6' width='20' height='20' fill='%23FFD60A'/><rect x='10' y='10' width='12' height='12' fill='%2314110E'/></svg>" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* ================================================================ */
+    /*  TOKENS                                                          */
+    /* ================================================================ */
+    :root {
+      --paper:      #EFE9DC;            /* warm concrete cream          */
+      --paper-2:    #E6DFCE;            /* shade for cards / ridges     */
+      --ink:        #14110E;            /* carbon black w/ brown        */
+      --ink-2:      #2A2620;            /* elevated surface on dark     */
+      --smoke:      #6E665B;            /* mid grey-tan body            */
+      --smoke-2:    #9A9285;            /* faint metadata               */
+      --hi-vis:     #FFD60A;            /* hi-vis safety yellow         */
+      --hi-vis-2:   #FFC400;            /* deeper yellow                */
+      --blueprint:  #1F4D7A;            /* faded blueprint cyan         */
+      --rust:       #B14820;            /* warm caution accent          */
+
+      --f-display:  "Bricolage Grotesque", system-ui, sans-serif;
+      --f-serif:    "Fraunces", Georgia, serif;
+      --f-mono:     "JetBrains Mono", ui-monospace, monospace;
+
+      --r-card:     2px;
+      --maxw:       1320px;
+      --pad:        clamp(20px, 4vw, 56px);
+      --ease:       cubic-bezier(.2,.7,.2,1);
+    }
+
+    /* ================================================================ */
+    /*  RESET + BASE                                                    */
+    /* ================================================================ */
+    *,*::before,*::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-behavior: smooth; }
+    body {
+      font-family: var(--f-display);
+      font-weight: 400;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--ink);
+      background: var(--paper);
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    img, svg { display: block; max-width: 100%; }
+    button { font: inherit; cursor: pointer; }
+    ::selection { background: var(--hi-vis); color: var(--ink); }
+
+    /* paper grain via subtle SVG noise */
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: .35;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.08  0 0 0 0 0.07  0 0 0 0 0.06  0 0 0 0.06 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    }
+
+    /* ================================================================ */
+    /*  PRIMITIVES                                                      */
+    /* ================================================================ */
+    .mono {
+      font-family: var(--f-mono);
+      font-weight: 500;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+    .mono--lg { font-size: 13px; }
+    .ital { font-family: var(--f-serif); font-style: italic; font-weight: 500; }
+
+    .container { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--pad); }
+
+    /* hazard stripe (page bookend) */
+    .hazard {
+      height: 14px;
+      background: repeating-linear-gradient(
+        45deg,
+        var(--ink) 0 12px,
+        var(--hi-vis) 12px 24px
+      );
+      position: relative;
+      z-index: 4;
+    }
+    .hazard.thin { height: 8px; background-size: 16px 16px; }
+
+    /* §-marker: yellow bar + mono label */
+    .marker {
+      display: inline-flex; align-items: center;
+      gap: 12px;
+      font-family: var(--f-mono);
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .marker::before {
+      content: "";
+      width: 4px; height: 18px;
+      background: var(--hi-vis);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+
+    /* architect dimension-line divider */
+    .dim {
+      display: flex; align-items: center;
+      gap: 16px;
+      padding: 36px 0 28px;
+      color: var(--smoke);
+    }
+    .dim__line {
+      flex: 1; height: 1px; background: currentColor;
+      position: relative;
+    }
+    .dim__line--l::before,
+    .dim__line--l::after {
+      content: ""; position: absolute;
+      left: 0; top: 50%;
+      width: 10px; height: 1px;
+      background: currentColor;
+      transform-origin: 0 50%;
+    }
+    .dim__line--l::before { transform: translateY(-1px) rotate(-30deg); }
+    .dim__line--l::after  { transform: translateY(0)    rotate(30deg);  }
+    .dim__line--r::before,
+    .dim__line--r::after {
+      content: ""; position: absolute;
+      right: 0; top: 50%;
+      width: 10px; height: 1px;
+      background: currentColor;
+      transform-origin: 100% 50%;
+    }
+    .dim__line--r::before { transform: translateY(-1px) rotate(30deg);  }
+    .dim__line--r::after  { transform: translateY(0)    rotate(-30deg); }
+    .dim__num {
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .14em; text-transform: uppercase;
+      padding: 4px 10px; border: 1px solid currentColor;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    /* status dot */
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--hi-vis);
+      box-shadow: 0 0 0 1px var(--ink);
+      position: relative;
+    }
+    .dot::after {
+      content: ""; position: absolute; inset: -4px;
+      border-radius: 50%;
+      border: 1px solid var(--hi-vis);
+      animation: pulse 2.4s ease-out infinite;
+    }
+    @keyframes pulse {
+      0%   { transform: scale(.6); opacity: 1; }
+      80%  { transform: scale(2.2); opacity: 0; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    /* buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 14px;
+      padding: 16px 22px;
+      font-family: var(--f-mono);
+      font-weight: 500;
+      font-size: 12px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      border: 1.5px solid var(--ink);
+      transition: transform .25s var(--ease), background .2s, color .2s, box-shadow .25s var(--ease);
+      position: relative;
+      will-change: transform;
+    }
+    .btn--primary { background: var(--hi-vis); color: var(--ink); }
+    .btn--primary:hover { background: var(--ink); color: var(--hi-vis); transform: translateY(-2px); box-shadow: 6px 6px 0 var(--ink); }
+    .btn--ghost   { background: transparent; color: var(--ink); }
+    .btn--ghost:hover { background: var(--ink); color: var(--paper); transform: translateY(-2px); box-shadow: 6px 6px 0 var(--hi-vis); }
+    .btn--invert  { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+    .btn--invert:hover { background: var(--hi-vis); color: var(--ink); border-color: var(--hi-vis); }
+    .btn .arrow { transition: transform .3s var(--ease); }
+    .btn:hover .arrow { transform: translateX(4px); }
+
+    /* ================================================================ */
+    /*  NAV                                                             */
+    /* ================================================================ */
+    .nav {
+      position: sticky; top: 0; z-index: 5;
+      background: var(--paper);
+      border-bottom: 1px solid rgba(20,17,14,.1);
+    }
+    .nav__inner {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 32px;
+      padding: 18px var(--pad);
+      max-width: var(--maxw);
+      margin: 0 auto;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 12px;
+      font-family: var(--f-display);
+      font-weight: 700;
+      letter-spacing: .02em;
+      font-size: 18px;
+    }
+    .brand__mark {
+      width: 22px; height: 22px;
+      background: var(--ink);
+      position: relative;
+    }
+    .brand__mark::after {
+      content: ""; position: absolute; inset: 5px;
+      background: var(--hi-vis);
+    }
+    .nav__links {
+      display: flex; justify-content: center; gap: 28px;
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .12em; text-transform: uppercase;
+    }
+    .nav__links a {
+      position: relative; padding-bottom: 4px;
+      color: var(--smoke);
+      transition: color .2s;
+    }
+    .nav__links a::after {
+      content: ""; position: absolute; left: 0; right: 100%; bottom: 0;
+      height: 2px; background: var(--hi-vis);
+      transition: right .35s var(--ease);
+    }
+    .nav__links a:hover { color: var(--ink); }
+    .nav__links a:hover::after { right: 0; }
+    .nav__meta {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--smoke);
+    }
+
+    @media (max-width: 900px) {
+      .nav__inner { grid-template-columns: 1fr auto; gap: 16px; }
+      .nav__links { display: none; }
+    }
+
+    /* ================================================================ */
+    /*  HERO                                                            */
+    /* ================================================================ */
+    .hero {
+      position: relative;
+      padding: clamp(48px, 9vw, 120px) 0 0;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .hero__grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(31,77,122,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(31,77,122,.08) 1px, transparent 1px),
+        linear-gradient(rgba(31,77,122,.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(31,77,122,.16) 1px, transparent 1px);
+      background-size: 48px 48px, 48px 48px, 240px 240px, 240px 240px;
+      mask-image: linear-gradient(to bottom, black 30%, transparent 95%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .hero__inner {
+      position: relative; z-index: 2;
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 var(--pad);
+    }
+    .hero__topbar {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 16px;
+      margin-bottom: clamp(48px, 8vw, 96px);
+      color: var(--smoke);
+    }
+    .hero__topbar .reg {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .14em; text-transform: uppercase;
+    }
+    .hero__topbar .reg .x { color: var(--rust); }
+    .hero__topbar .right { text-align: right; line-height: 1.5; }
+
+    .hero__eyebrow {
+      display: inline-flex; align-items: center; gap: 12px;
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .18em; text-transform: uppercase;
+      color: var(--ink);
+      margin-bottom: 28px;
+    }
+    .hero__eyebrow .bar { width: 28px; height: 2px; background: var(--hi-vis); }
+
+    .hero__h1 {
+      font-family: var(--f-display);
+      font-weight: 700;
+      font-size: clamp(48px, 8.4vw, 132px);
+      line-height: .92;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin: 0 0 36px;
+      max-width: 16ch;
+    }
+    .hero__h1 em {
+      font-family: var(--f-serif);
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      position: relative;
+      padding: 0 .08em;
+    }
+    .hero__h1 em::before {
+      content: ""; position: absolute;
+      left: 0; right: 0; bottom: .1em; height: .12em;
+      background: var(--hi-vis);
+      z-index: -1;
+    }
+
+    .hero__sub {
+      font-size: clamp(17px, 1.7vw, 21px);
+      line-height: 1.5;
+      color: var(--smoke);
+      max-width: 56ch;
+      margin: 0 0 44px;
+    }
+    .hero__sub strong { color: var(--ink); font-weight: 500; }
+
+    .hero__cta {
+      display: flex; flex-wrap: wrap; gap: 14px;
+      margin-bottom: clamp(64px, 9vw, 112px);
+    }
+
+    /* hero ticker */
+    .ticker {
+      position: relative;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      background: var(--paper);
+      overflow: hidden;
+      margin-top: 40px;
+    }
+    .ticker__rail {
+      display: flex;
+      gap: 36px;
+      padding: 14px 0;
+      width: max-content;
+      animation: slide 50s linear infinite;
+      font-family: var(--f-mono);
+      font-size: 12px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .ticker__rail span.sep { color: var(--hi-vis-2); }
+    @keyframes slide { to { transform: translateX(-50%); } }
+
+    /* word-reveal animation */
+    .reveal-line { display: block; overflow: hidden; }
+    .reveal-line > span {
+      display: block;
+      transform: translateY(105%);
+      opacity: 0;
+      animation: rise .9s var(--ease) forwards;
+    }
+    .reveal-line:nth-child(1) > span { animation-delay: .10s; }
+    .reveal-line:nth-child(2) > span { animation-delay: .22s; }
+    .reveal-line:nth-child(3) > span { animation-delay: .34s; }
+    @keyframes rise {
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .fade-in {
+      opacity: 0;
+      transform: translateY(8px);
+      animation: fade .8s var(--ease) forwards;
+    }
+    .fade-in.d1 { animation-delay: .55s; }
+    .fade-in.d2 { animation-delay: .70s; }
+    .fade-in.d3 { animation-delay: .85s; }
+    @keyframes fade { to { opacity: 1; transform: translateY(0); } }
+
+    /* ================================================================ */
+    /*  POSITIONING                                                     */
+    /* ================================================================ */
+    .positioning {
+      padding: clamp(80px, 10vw, 140px) 0;
+      position: relative;
+    }
+    .positioning__quote {
+      font-family: var(--f-display);
+      font-weight: 400;
+      font-size: clamp(28px, 4.2vw, 56px);
+      line-height: 1.18;
+      letter-spacing: -0.018em;
+      max-width: 26ch;
+      margin: 28px 0 0;
+      color: var(--ink);
+    }
+    .positioning__quote em {
+      font-family: var(--f-serif);
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+    .positioning__quote .hl {
+      background: linear-gradient(transparent 60%, var(--hi-vis) 60%);
+      padding: 0 .05em;
+    }
+    .positioning__sub {
+      max-width: 60ch;
+      margin-top: 36px;
+      color: var(--smoke);
+      font-size: 17px;
+      line-height: 1.6;
+    }
+
+    /* ================================================================ */
+    /*  SOLUTIONS                                                       */
+    /* ================================================================ */
+    .solutions {
+      padding: clamp(64px, 8vw, 120px) 0 clamp(80px, 10vw, 140px);
+    }
+    .section-title {
+      font-family: var(--f-display);
+      font-weight: 600;
+      font-size: clamp(32px, 4.6vw, 64px);
+      line-height: 1.04;
+      letter-spacing: -0.022em;
+      max-width: 22ch;
+      margin: 28px 0 56px;
+    }
+    .section-title em { font-family: var(--f-serif); font-style: italic; font-weight: 500; }
+
+    .sol__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+    }
+    .sol {
+      position: relative;
+      padding: 36px 32px 40px;
+      border-right: 1px solid var(--ink);
+      background: var(--paper);
+      transition: background .3s var(--ease);
+      isolation: isolate;
+    }
+    .sol:last-child { border-right: none; }
+    .sol::before {
+      content: "";
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: transparent;
+      transition: background .25s var(--ease);
+    }
+    .sol:hover { background: var(--paper-2); }
+    .sol:hover::before { background: var(--hi-vis); }
+
+    .sol__id {
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .18em; text-transform: uppercase;
+      color: var(--smoke);
+      margin-bottom: 22px;
+    }
+    .sol__title {
+      font-family: var(--f-display);
+      font-weight: 600;
+      font-size: clamp(22px, 2.4vw, 30px);
+      line-height: 1.1;
+      letter-spacing: -0.018em;
+      margin: 0 0 14px;
+    }
+    .sol__for {
+      font-family: var(--f-mono); font-size: 10.5px;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--rust);
+      padding: 4px 8px;
+      border: 1px solid var(--rust);
+      display: inline-block;
+      margin-bottom: 18px;
+    }
+    .sol__copy {
+      color: var(--smoke);
+      font-size: 15.5px;
+      line-height: 1.55;
+      margin: 0 0 22px;
+    }
+    .sol__list {
+      list-style: none; padding: 0; margin: 0 0 8px;
+      border-top: 1px dashed rgba(20,17,14,.25);
+    }
+    .sol__list li {
+      padding: 10px 0;
+      border-bottom: 1px dashed rgba(20,17,14,.25);
+      font-family: var(--f-mono); font-size: 12px;
+      letter-spacing: .04em; text-transform: uppercase;
+      color: var(--ink);
+      display: flex; gap: 10px; align-items: baseline;
+    }
+    .sol__list li::before {
+      content: "▸"; color: var(--hi-vis-2);
+    }
+    .sol__cta {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin-top: 22px;
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .14em; text-transform: uppercase;
+      font-weight: 500;
+      color: var(--ink);
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--hi-vis);
+      transition: gap .25s var(--ease), color .2s;
+    }
+    .sol__cta:hover { gap: 14px; color: var(--rust); }
+    .sol__cta .arrow { transition: transform .25s var(--ease); }
+    .sol__cta:hover .arrow { transform: translateX(4px); }
+
+    @media (max-width: 900px) {
+      .sol__grid { grid-template-columns: 1fr; }
+      .sol { border-right: none; border-bottom: 1px solid var(--ink); }
+      .sol:last-child { border-bottom: none; }
+    }
+
+    /* ================================================================ */
+    /*  METHOD                                                          */
+    /* ================================================================ */
+    .method { padding: clamp(80px, 10vw, 140px) 0; }
+    .method__steps {
+      list-style: none; padding: 0; margin: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      border-top: 1px solid var(--ink);
+    }
+    .method__steps li {
+      padding: 28px 28px 36px;
+      border-right: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      position: relative;
+    }
+    .method__steps li:last-child { border-right: 0; }
+    .method__steps .num {
+      font-family: var(--f-mono); font-weight: 500;
+      font-size: clamp(40px, 5vw, 64px);
+      letter-spacing: -0.02em;
+      color: var(--hi-vis-2);
+      line-height: 1;
+      margin-bottom: 18px;
+      display: flex; align-items: baseline; gap: 12px;
+    }
+    .method__steps .num small {
+      font-size: 11px; color: var(--smoke);
+      letter-spacing: .14em; text-transform: uppercase;
+    }
+    .method__steps h3 {
+      font-family: var(--f-display);
+      font-weight: 600; font-size: 26px;
+      letter-spacing: -0.018em;
+      margin: 0 0 10px;
+    }
+    .method__steps p {
+      color: var(--smoke); font-size: 15.5px; line-height: 1.55;
+      margin: 0;
+    }
+    @media (max-width: 900px) {
+      .method__steps { grid-template-columns: 1fr; }
+      .method__steps li { border-right: 0; }
+    }
+
+    /* ================================================================ */
+    /*  TEAM                                                            */
+    /* ================================================================ */
+    .team { padding: clamp(64px, 8vw, 120px) 0 clamp(80px, 10vw, 140px); }
+    .team__grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+    }
+    @media (max-width: 800px) { .team__grid { grid-template-columns: 1fr; } }
+
+    .pcard {
+      position: relative;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      padding: 0;
+      overflow: hidden;
+      transition: transform .35s var(--ease), box-shadow .35s var(--ease);
+    }
+    .pcard:hover { transform: translate(-3px, -3px); box-shadow: 8px 8px 0 var(--ink); }
+
+    .pcard__head {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      border-bottom: 1px solid var(--ink);
+    }
+    @media (max-width: 600px) { .pcard__head { grid-template-columns: 140px 1fr; } }
+
+    .pcard__id {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 22px;
+      position: relative;
+      aspect-ratio: 1 / 1;
+      display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden;
+    }
+    .pcard__id::after {
+      /* corner registration cross */
+      content: "+";
+      position: absolute; top: 8px; right: 12px;
+      font-family: var(--f-mono); color: var(--hi-vis); font-size: 14px;
+    }
+    .pcard__id .initials {
+      font-family: var(--f-serif); font-style: italic; font-weight: 600;
+      font-size: clamp(64px, 9vw, 110px);
+      line-height: .82;
+      color: var(--paper);
+      letter-spacing: -0.04em;
+      align-self: flex-end;
+    }
+    .pcard__id .meta {
+      font-family: var(--f-mono); font-size: 10px;
+      letter-spacing: .16em; text-transform: uppercase;
+      color: var(--hi-vis);
+    }
+    .pcard__id .barcode {
+      position: absolute; bottom: 14px; right: 14px;
+      display: flex; gap: 1.5px;
+    }
+    .pcard__id .barcode i {
+      width: 1.5px; background: var(--paper); display: inline-block;
+    }
+
+    .pcard__name {
+      padding: 22px 24px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      gap: 16px;
+    }
+    .pcard__name h3 {
+      font-family: var(--f-display); font-weight: 600;
+      font-size: clamp(24px, 2.6vw, 34px);
+      letter-spacing: -0.02em; line-height: 1.05;
+      margin: 0;
+    }
+    .pcard__role {
+      font-family: var(--f-mono); font-size: 10.5px;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--rust);
+      padding: 4px 8px;
+      border: 1px solid var(--rust);
+      align-self: flex-start;
+    }
+    .pcard__body {
+      padding: 22px 24px;
+      color: var(--smoke); font-size: 15px; line-height: 1.55;
+    }
+    .pcard__body p { margin: 0 0 12px; }
+    .pcard__body p:last-child { margin: 0; }
+    .pcard__body .plink {
+      display: inline-block;
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--ink);
+      padding-bottom: 2px;
+      border-bottom: 1.5px solid var(--hi-vis);
+      transition: color .2s, border-color .2s;
+    }
+    .pcard__body .plink:hover { color: var(--rust); border-bottom-color: var(--rust); }
+
+    /* ================================================================ */
+    /*  CONTACT BAND                                                    */
+    /* ================================================================ */
+    .contact {
+      background: var(--hi-vis);
+      color: var(--ink);
+      position: relative;
+      overflow: hidden;
+    }
+    .contact__inner {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: clamp(56px, 7vw, 90px) var(--pad);
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 40px;
+      align-items: end;
+    }
+    @media (max-width: 800px) { .contact__inner { grid-template-columns: 1fr; } }
+
+    .contact h2 {
+      font-family: var(--f-display); font-weight: 700;
+      font-size: clamp(38px, 5.4vw, 80px);
+      letter-spacing: -0.028em; line-height: .95;
+      margin: 0;
+      max-width: 16ch;
+    }
+    .contact h2 em { font-family: var(--f-serif); font-style: italic; font-weight: 500; }
+    .contact__rhs {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
+      font-family: var(--f-mono); font-size: 12px;
+      letter-spacing: .14em; text-transform: uppercase;
+    }
+    .contact__rhs a.email {
+      font-family: var(--f-display);
+      font-weight: 600;
+      font-size: clamp(20px, 2.2vw, 28px);
+      letter-spacing: -0.012em;
+      text-transform: none;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 4px;
+    }
+
+    /* ================================================================ */
+    /*  FOOTER                                                          */
+    /* ================================================================ */
+    footer { background: var(--paper); }
+    .foot {
+      max-width: var(--maxw); margin: 0 auto;
+      padding: 48px var(--pad) 36px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 32px;
+      align-items: start;
+      border-top: 1px solid rgba(20,17,14,.15);
+    }
+    @media (max-width: 800px) { .foot { grid-template-columns: 1fr; } }
+    .foot__brand { display: flex; flex-direction: column; gap: 18px; }
+    .foot__brand .lockup { display: inline-flex; align-items: center; gap: 12px; font-family: var(--f-display); font-weight: 700; font-size: 22px; }
+    .foot__brand p { color: var(--smoke); font-size: 14px; line-height: 1.5; max-width: 38ch; margin: 0; }
+    .foot h4 {
+      font-family: var(--f-mono); font-size: 11px;
+      letter-spacing: .18em; text-transform: uppercase;
+      color: var(--smoke);
+      margin: 0 0 14px;
+    }
+    .foot ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .foot ul a { font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+    .foot ul a:hover { color: var(--rust); }
+    .foot__legal {
+      max-width: var(--maxw); margin: 0 auto;
+      padding: 14px var(--pad) 22px;
+      display: flex; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap;
+      font-family: var(--f-mono); font-size: 10.5px;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--smoke);
+    }
+
+    /* ================================================================ */
+    /*  IN-VIEW REVEAL                                                  */
+    /* ================================================================ */
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity .9s var(--ease), transform .9s var(--ease);
+    }
+    [data-reveal].in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================ TOP HAZARD STRIPE ================ -->
+  <div class="hazard" aria-hidden="true"></div>
+
+  <!-- ================ NAV ================ -->
+  <nav class="nav">
+    <div class="nav__inner">
+      <a class="brand" href="#top">
+        <span class="brand__mark"></span>
+        <span>WELBENY</span>
+      </a>
+      <div class="nav__links" aria-label="primary">
+        <a href="#positioning">Positioning</a>
+        <a href="#solutions">Solutions</a>
+        <a href="#method">Method</a>
+        <a href="#team">Team</a>
+      </div>
+      <div class="nav__meta">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Athens · GR · 2026</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ================ HERO ================ -->
+  <header class="hero" id="top">
+    <div class="hero__grid" aria-hidden="true"></div>
+    <div class="hero__inner">
+      <div class="hero__topbar">
+        <div class="reg">
+          <span class="x">●</span>
+          <span>§00 / SPECIFICATION · WELBENY-HQ</span>
+        </div>
+        <div class="reg right">
+          038.0742°N · 023.7204°E<br>
+          REV. 01 / 2026-05
+        </div>
+      </div>
+
+      <div class="hero__eyebrow fade-in">
+        <span class="bar"></span>
+        <span>Welbeny · Athens · Greece</span>
+      </div>
+
+      <h1 class="hero__h1">
+        <span class="reveal-line"><span>AI for the</span></span>
+        <span class="reveal-line"><span><em>construction</em></span></span>
+        <span class="reveal-line"><span>industry.</span></span>
+      </h1>
+
+      <p class="hero__sub fade-in d1">
+        We build narrow, calibrated tools for cement, contractors and materials suppliers operating in Greece. Models grounded against real territory, shipped in weeks.
+      </p>
+
+      <div class="hero__cta fade-in d2">
+        <a class="btn btn--primary" href="mailto:stelios.constantinidis@mqube.com?subject=Welbeny%20%E2%80%94%20Demo%20request&body=Hi%20Welbeny%2C%0A%0AI%27d%20like%20to%20see%20a%20demo.%0A%0ACompany%3A%20%0ARole%3A%20%0ARegion%2Fmarket%3A%20%0AWhat%20we%27d%20like%20to%20learn%3A%20%0A">
+          Request demo <span class="arrow">→</span>
+        </a>
+        <a class="btn btn--ghost" href="#solutions">
+          See solutions <span class="arrow">→</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker__rail">
+        <span>1,398 permits indexed</span><span class="sep">●</span>
+        <span>1,003t cement modeled</span><span class="sep">●</span>
+        <span>3,372m³ concrete</span><span class="sep">●</span>
+        <span>81 sites geolocated</span><span class="sep">●</span>
+        <span>60km plant catchment</span><span class="sep">●</span>
+        <span>13 regional units</span><span class="sep">●</span>
+        <span>Q1 2026 coverage</span><span class="sep">●</span>
+        <span>Diavgeia · ELSTAT · GEMI</span><span class="sep">●</span>
+        <!-- duplicate for seamless loop -->
+        <span>1,398 permits indexed</span><span class="sep">●</span>
+        <span>1,003t cement modeled</span><span class="sep">●</span>
+        <span>3,372m³ concrete</span><span class="sep">●</span>
+        <span>81 sites geolocated</span><span class="sep">●</span>
+        <span>60km plant catchment</span><span class="sep">●</span>
+        <span>13 regional units</span><span class="sep">●</span>
+        <span>Q1 2026 coverage</span><span class="sep">●</span>
+        <span>Diavgeia · ELSTAT · GEMI</span><span class="sep">●</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================ §01 POSITIONING ================ -->
+  <section id="positioning" class="positioning container" data-reveal>
+    <div class="dim" aria-hidden="true">
+      <span class="dim__line dim__line--l"></span>
+      <span class="dim__num">§01</span>
+      <span class="dim__line dim__line--r"></span>
+    </div>
+    <div class="marker">§01 — Positioning</div>
+    <p class="positioning__quote">
+      Greek construction runs on <em>relationships, paper trails, and gut feel</em>. The data has always been there — fragmented across Diavgeia, ELSTAT, regional permit offices, plant logs. We pull it together, model it, and put it in front of <span class="hl">the team closing the deal</span>.
+    </p>
+    <p class="positioning__sub">
+      Welbeny is an industrial-AI studio. We build narrow tools for a hard sector — cement, ready-mix, contractors, materials. No generic dashboards, no horizontal SaaS. Every model is calibrated against ground truth from the people working the territory.
+    </p>
+  </section>
+
+  <!-- ================ §02 SOLUTIONS ================ -->
+  <section id="solutions" class="solutions container" data-reveal>
+    <div class="dim" aria-hidden="true">
+      <span class="dim__line dim__line--l"></span>
+      <span class="dim__num">§02</span>
+      <span class="dim__line dim__line--r"></span>
+    </div>
+    <div class="marker">§02 — Solutions</div>
+    <h2 class="section-title">
+      Three focused products. <em>Built for the sector</em>, not retrofitted.
+    </h2>
+
+    <div class="sol__grid">
+      <article class="sol">
+        <div class="sol__id">S/01</div>
+        <h3 class="sol__title">Demand Intelligence</h3>
+        <div class="sol__for">For · Cement &amp; ready-mix producers</div>
+        <p class="sol__copy">
+          Permit-driven cement and aggregate demand modeling, geolocated against your plant catchments. Replaces gut-feel territory planning with calibrated, ground-truthed numbers — updated as new permits are issued.
+        </p>
+        <ul class="sol__list">
+          <li>Live demand map · 13 regional units</li>
+          <li>Sales-rep territory assignment</li>
+          <li>Weekly pipeline digest</li>
+        </ul>
+        <a class="sol__cta" href="https://stelios93.github.io/greek-construction-intelligence/" target="_blank" rel="noopener">See it live <span class="arrow">→</span></a>
+      </article>
+
+      <article class="sol">
+        <div class="sol__id">S/02</div>
+        <h3 class="sol__title">Pipeline Tracking</h3>
+        <div class="sol__for">For · Contractors &amp; materials suppliers</div>
+        <p class="sol__copy">
+          Continuous monitoring of building permits, public tenders and infrastructure projects across Greece — filtered to your specs, your geographies, your build types. Stage transitions trigger alerts.
+        </p>
+        <ul class="sol__list">
+          <li>Tracked-project register</li>
+          <li>Stage-transition alerts</li>
+          <li>CSV / API export</li>
+        </ul>
+        <a class="sol__cta" href="https://stelios93.github.io/greek-construction-intelligence/" target="_blank" rel="noopener">See it live <span class="arrow">→</span></a>
+      </article>
+
+      <article class="sol">
+        <div class="sol__id">S/03</div>
+        <h3 class="sol__title">Custom Field Models</h3>
+        <div class="sol__for">For · Ops &amp; strategy teams</div>
+        <p class="sol__copy">
+          Bespoke models on top of your private data — fleet routing, plant scheduling, sales-territory design — combined with our public-data backbone for the Greek market. Modeled to spec, deployed in weeks.
+        </p>
+        <ul class="sol__list">
+          <li>Spec → ship in &lt; 8 weeks</li>
+          <li>Retrained quarterly</li>
+          <li>Embedded in your stack</li>
+        </ul>
+        <a class="sol__cta" href="https://stelios93.github.io/greek-construction-intelligence/" target="_blank" rel="noopener">See it live <span class="arrow">→</span></a>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================ §03 METHOD ================ -->
+  <section id="method" class="method container" data-reveal>
+    <div class="dim" aria-hidden="true">
+      <span class="dim__line dim__line--l"></span>
+      <span class="dim__num">§03</span>
+      <span class="dim__line dim__line--r"></span>
+    </div>
+    <div class="marker">§03 — Method</div>
+    <h2 class="section-title">How we ship.</h2>
+
+    <ol class="method__steps">
+      <li>
+        <div class="num">01 <small>Ingest</small></div>
+        <h3>We connect to the sources that matter.</h3>
+        <p>Diavgeia, ELSTAT, GEMI, regional permit offices, public tender feeds — plus your private CRM, plant logs and dispatch systems. We handle the messy extraction so your team doesn't have to.</p>
+      </li>
+      <li>
+        <div class="num">02 <small>Model</small></div>
+        <h3>We calibrate against ground truth.</h3>
+        <p>Every model is grounded against your sales pipeline, your plant logs, and your reps' territory knowledge. If the model says it, your team trusts it — because we tested it where it counts.</p>
+      </li>
+      <li>
+        <div class="num">03 <small>Ship</small></div>
+        <h3>Live tools. Weekly digests. Or API.</h3>
+        <p>You pick the surface — a live web tool, a weekly report into your team's inbox, or an API into your existing stack. We retrain as the pipeline moves and the territory shifts.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ================ §04 TEAM ================ -->
+  <section id="team" class="team container" data-reveal>
+    <div class="dim" aria-hidden="true">
+      <span class="dim__line dim__line--l"></span>
+      <span class="dim__num">§04</span>
+      <span class="dim__line dim__line--r"></span>
+    </div>
+    <div class="marker">§04 — Personnel</div>
+    <h2 class="section-title">The team.</h2>
+
+    <div class="team__grid">
+      <article class="pcard">
+        <div class="pcard__head">
+          <div class="pcard__id">
+            <div class="meta">WBN-001 · CO-FOUNDER</div>
+            <div class="initials">Az</div>
+            <div class="barcode" aria-hidden="true">
+              <i style="height:14px"></i><i style="height:18px"></i><i style="height:10px"></i><i style="height:18px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:16px"></i><i style="height:10px"></i><i style="height:18px"></i><i style="height:12px"></i>
+            </div>
+          </div>
+          <div class="pcard__name">
+            <h3>Alex Zervos</h3>
+            <span class="pcard__role">Construction &amp; Commercial</span>
+          </div>
+        </div>
+        <div class="pcard__body">
+          <p>Co-founder. Translates sector reality into product spec — making sure every model we ship answers a question someone in the field actually has.</p>
+          <p><a class="plink" href="https://www.linkedin.com/in/alex-zervos-18461483/" target="_blank" rel="noopener">linkedin.com/in/alex-zervos ↗</a></p>
+        </div>
+      </article>
+
+      <article class="pcard">
+        <div class="pcard__head">
+          <div class="pcard__id">
+            <div class="meta">WBN-002 · CO-FOUNDER</div>
+            <div class="initials">Sc</div>
+            <div class="barcode" aria-hidden="true">
+              <i style="height:18px"></i><i style="height:10px"></i><i style="height:14px"></i><i style="height:16px"></i><i style="height:8px"></i><i style="height:18px"></i><i style="height:12px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:18px"></i>
+            </div>
+          </div>
+          <div class="pcard__name">
+            <h3>Stelios Constantinidis</h3>
+            <span class="pcard__role">AI &amp; Data engineering</span>
+          </div>
+        </div>
+        <div class="pcard__body">
+          <p>Co-founder. Director of AI at MQube; builds LLM-powered niche data products at the seam of public data and private operations. Runs the pipelines, the models, the maps.</p>
+          <p><a class="plink" href="https://www.linkedin.com/in/stelios93/" target="_blank" rel="noopener">linkedin.com/in/stelios93 ↗</a></p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================ CONTACT BAND ================ -->
+  <section class="contact" id="contact">
+    <div class="contact__inner">
+      <h2>Let's see if we <em>fit</em> your operation.</h2>
+      <div class="contact__rhs">
+        <span>Direct line:</span>
+        <a class="email" href="mailto:stelios.constantinidis@mqube.com?subject=Welbeny%20%E2%80%94%20Demo%20request&body=Hi%20Welbeny%2C%0A%0AI%27d%20like%20to%20see%20a%20demo.%0A%0ACompany%3A%20%0ARole%3A%20%0ARegion%2Fmarket%3A%20%0AWhat%20we%27d%20like%20to%20learn%3A%20%0A">stelios.constantinidis@mqube.com</a>
+        <span style="opacity:.7">Athens · Greece · 2026 — open to client projects</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================ FOOTER ================ -->
+  <footer>
+    <div class="hazard thin" aria-hidden="true"></div>
+    <div class="foot">
+      <div class="foot__brand">
+        <div class="lockup">
+          <span class="brand__mark"></span>
+          <span>WELBENY</span>
+        </div>
+        <p>Industrial AI for the Greek construction sector. Cement, permits, plant logistics, regional pipelines — modeled, mapped, shipped.</p>
+      </div>
+      <div>
+        <h4>Site</h4>
+        <ul>
+          <li><a href="#positioning">Positioning</a></li>
+          <li><a href="#solutions">Solutions</a></li>
+          <li><a href="#method">Method</a></li>
+          <li><a href="#team">Team</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:stelios.constantinidis@mqube.com">stelios.constantinidis@mqube.com</a></li>
+          <li><a href="https://stelios93.github.io/greek-construction-intelligence/" target="_blank" rel="noopener">Live demand tracker ↗</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot__legal">
+      <span>Welbeny · Athens · 2026</span>
+      <span>038.0742°N · 023.7204°E</span>
+      <span>Specimen REV. 01 / 2026-05</span>
+    </div>
+  </footer>
+
+  <script>
+    // ===== Reveal-on-scroll =====
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
+
+    // ===== Count-up on stats =====
+    const fmt = (n) => n.toLocaleString('en-US');
+    const countUp = (el) => {
+      const target = parseFloat(el.dataset.count);
+      const suffix = el.dataset.suffix || '';
+      if (Number.isNaN(target)) return;
+      const dur = 1400, t0 = performance.now();
+      const tick = (t) => {
+        const p = Math.min(1, (t - t0) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const v = target * eased;
+        el.textContent = (target >= 1000 ? fmt(Math.round(v)) : Math.round(v)) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+    const statIO = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          countUp(e.target);
+          statIO.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.4 });
+    document.querySelectorAll('.stat__num[data-count]').forEach(el => statIO.observe(el));
+  </script>
+</body>
+</html>
